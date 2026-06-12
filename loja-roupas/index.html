@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Minha Loja · Estoque & Preços</title>
+<meta name="description" content="Controle de estoque, preços e custos para loja de roupas">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Minha Loja">
+<meta name="theme-color" content="#fdeef4">
+<link rel="apple-touch-icon" href="icon-180.png">
+<style>
+  :root{
+    --rosa:#d96c94; --rosa-escuro:#b94e77; --rosa-claro:#fbd5e2;
+    --lavanda:#9b7fc7; --lavanda-claro:#ece4f7;
+    --creme:#fff9f6; --fundo:#fdf0f5;
+    --texto:#53344a; --texto-suave:#9b7790;
+    --verde:#5fa886; --verde-claro:#e3f3eb;
+    --laranja:#e0945b; --laranja-claro:#fcecd9;
+    --sombra:0 4px 16px rgba(185,78,119,.10);
+    --raio:18px;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+    background:var(--fundo); color:var(--texto);
+    padding-bottom:calc(86px + env(safe-area-inset-bottom));
+    min-height:100vh;
+  }
+  header{
+    padding:calc(14px + env(safe-area-inset-top)) 20px 12px;
+    background:linear-gradient(135deg,#f8bcd0 0%,#e9c8ef 100%);
+    border-radius:0 0 28px 28px;
+  }
+  header h1{margin:0;font-size:22px;font-weight:700;color:#7c3a5c;display:flex;align-items:center;gap:8px}
+  header p{margin:4px 0 0;font-size:13px;color:#96527a}
+
+  main{padding:16px}
+  .tela{display:none}
+  .tela.ativa{display:block;animation:surge .25s ease}
+  @keyframes surge{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+  h2{font-size:17px;margin:18px 4px 10px;color:#7c3a5c}
+  .cartoes{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .cartao{background:#fff;border-radius:var(--raio);padding:14px;box-shadow:var(--sombra)}
+  .cartao .rotulo{font-size:12px;color:var(--texto-suave);display:flex;align-items:center;gap:5px}
+  .cartao .valor{font-size:20px;font-weight:700;margin-top:6px}
+  .cartao.largo{grid-column:1/-1}
+  .rosa-txt{color:var(--rosa-escuro)} .verde-txt{color:var(--verde)}
+  .lavanda-txt{color:var(--lavanda)} .laranja-txt{color:var(--laranja)}
+
+  .item{
+    background:#fff;border-radius:var(--raio);padding:13px 14px;margin-bottom:10px;
+    box-shadow:var(--sombra);display:flex;align-items:center;gap:12px;
+  }
+  .item .emoji{
+    width:46px;height:46px;border-radius:14px;background:var(--rosa-claro);
+    display:flex;align-items:center;justify-content:center;font-size:23px;flex-shrink:0;
+  }
+  .item .info{flex:1;min-width:0}
+  .item .nome{font-weight:600;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .item .detalhe{font-size:12px;color:var(--texto-suave);margin-top:2px}
+  .item .precos{font-size:12px;margin-top:3px}
+  .item .acoes{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+  .qtd-controle{display:flex;align-items:center;gap:8px}
+  .qtd-controle button{
+    width:30px;height:30px;border-radius:10px;border:none;font-size:17px;font-weight:700;
+    color:#fff;cursor:pointer;
+  }
+  .qtd-controle .menos{background:var(--rosa)}
+  .qtd-controle .mais{background:var(--verde)}
+  .qtd-controle .num{font-weight:700;min-width:26px;text-align:center;font-size:16px}
+  .selo{font-size:10px;padding:2px 8px;border-radius:999px;font-weight:600}
+  .selo.baixo{background:var(--laranja-claro);color:var(--laranja)}
+  .selo.zerado{background:#fde3e3;color:#cf5b5b}
+
+  .busca{display:flex;gap:8px;margin-bottom:12px}
+  .busca input,.busca select{
+    border:none;border-radius:14px;padding:11px 14px;font-size:15px;background:#fff;
+    box-shadow:var(--sombra);color:var(--texto);outline:none;
+  }
+  .busca input{flex:1;min-width:0}
+  .busca select{max-width:42%}
+
+  .vazio{
+    text-align:center;color:var(--texto-suave);padding:36px 20px;font-size:14px;
+    background:#fff;border-radius:var(--raio);box-shadow:var(--sombra)
+  }
+  .vazio .grande{font-size:40px;margin-bottom:8px}
+
+  .botao{
+    display:block;width:100%;border:none;border-radius:16px;padding:14px;font-size:16px;
+    font-weight:700;color:#fff;background:linear-gradient(135deg,var(--rosa),var(--lavanda));
+    cursor:pointer;margin-top:14px;box-shadow:var(--sombra);
+  }
+  .botao.suave{background:var(--lavanda-claro);color:var(--lavanda);box-shadow:none}
+  .botao.perigo{background:#fde3e3;color:#cf5b5b;box-shadow:none}
+
+  /* formulários (modal) */
+  .veu{
+    position:fixed;inset:0;background:rgba(83,52,74,.45);display:none;z-index:50;
+    align-items:flex-end;justify-content:center;
+  }
+  .veu.aberto{display:flex}
+  .folha{
+    background:var(--creme);width:100%;max-width:520px;border-radius:26px 26px 0 0;
+    padding:20px 20px calc(20px + env(safe-area-inset-bottom));max-height:88vh;overflow-y:auto;
+    animation:sobe .25s ease;
+  }
+  @keyframes sobe{from{transform:translateY(40px);opacity:.6}to{transform:none;opacity:1}}
+  .folha h3{margin:0 0 14px;font-size:18px;color:#7c3a5c}
+  .campo{margin-bottom:12px}
+  .campo label{display:block;font-size:13px;font-weight:600;margin-bottom:5px;color:var(--texto-suave)}
+  .campo input,.campo select{
+    width:100%;border:1.5px solid #f0d6e2;border-radius:13px;padding:12px;font-size:16px;
+    background:#fff;color:var(--texto);outline:none;
+  }
+  .campo input:focus,.campo select:focus{border-color:var(--rosa)}
+  .duplo{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .dica{font-size:12px;color:var(--texto-suave);margin-top:4px}
+
+  /* barra inferior */
+  nav{
+    position:fixed;bottom:0;left:0;right:0;z-index:40;
+    background:rgba(255,255,255,.96);backdrop-filter:blur(12px);
+    display:flex;justify-content:space-around;
+    padding:8px 6px calc(8px + env(safe-area-inset-bottom));
+    border-top:1px solid #f6dce8;
+  }
+  nav button{
+    background:none;border:none;font-size:11px;color:var(--texto-suave);cursor:pointer;
+    display:flex;flex-direction:column;align-items:center;gap:3px;padding:4px 10px;
+    border-radius:14px;font-weight:600;
+  }
+  nav button .ico{font-size:22px}
+  nav button.ativa{color:var(--rosa-escuro);background:var(--rosa-claro)}
+
+  /* calculadora */
+  .resultado-preco{
+    background:linear-gradient(135deg,#fbd5e2,#ece4f7);border-radius:var(--raio);
+    padding:18px;text-align:center;margin-top:14px;
+  }
+  .resultado-preco .sugerido{font-size:32px;font-weight:800;color:#7c3a5c}
+  .resultado-preco .linha{font-size:13px;color:#96527a;margin-top:4px}
+
+  .linha-custo{display:flex;justify-content:space-between;align-items:center}
+  .total-faixa{
+    background:linear-gradient(135deg,var(--lavanda),var(--rosa));color:#fff;
+    border-radius:var(--raio);padding:14px 16px;display:flex;justify-content:space-between;
+    align-items:center;margin-bottom:12px;font-weight:700;
+  }
+  .mov{font-size:13px;padding:10px 14px;background:#fff;border-radius:14px;margin-bottom:8px;
+    box-shadow:var(--sombra);display:flex;justify-content:space-between;align-items:center}
+  .mov .data{color:var(--texto-suave);font-size:11px}
+  .mov.entrada{border-left:4px solid var(--verde)}
+  .mov.saida{border-left:4px solid var(--rosa)}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🌸 Minha Loja</h1>
+  <p>Estoque, preços e custos na palma da mão</p>
+</header>
+
+<main>
+
+  <!-- ===== INÍCIO ===== -->
+  <section id="tela-inicio" class="tela ativa">
+    <h2>Resumo de hoje</h2>
+    <div class="cartoes">
+      <div class="cartao"><div class="rotulo">👗 Peças em estoque</div><div class="valor rosa-txt" id="res-pecas">0</div></div>
+      <div class="cartao"><div class="rotulo">🧺 Modelos cadastrados</div><div class="valor lavanda-txt" id="res-modelos">0</div></div>
+      <div class="cartao"><div class="rotulo">💰 Custo do estoque</div><div class="valor laranja-txt" id="res-custo">R$ 0</div></div>
+      <div class="cartao"><div class="rotulo">✨ Valor de venda</div><div class="valor verde-txt" id="res-venda">R$ 0</div></div>
+      <div class="cartao largo"><div class="rotulo">💖 Lucro previsto (se vender tudo)</div><div class="valor verde-txt" id="res-lucro">R$ 0</div></div>
+      <div class="cartao largo"><div class="rotulo">🧾 Custos indiretos do mês</div><div class="valor laranja-txt" id="res-indiretos">R$ 0</div></div>
+    </div>
+
+    <h2>⚠️ Atenção no estoque</h2>
+    <div id="lista-alertas"></div>
+
+    <h2>🕐 Últimas movimentações</h2>
+    <div id="lista-movs"></div>
+  </section>
+
+  <!-- ===== PEÇAS ===== -->
+  <section id="tela-pecas" class="tela">
+    <div class="busca">
+      <input id="busca-texto" type="search" placeholder="🔍 Buscar peça...">
+      <select id="busca-categoria"><option value="">Todas</option></select>
+    </div>
+    <div id="lista-pecas"></div>
+    <button class="botao" onclick="abrirFormPeca()">＋ Cadastrar nova peça</button>
+  </section>
+
+  <!-- ===== PREÇOS ===== -->
+  <section id="tela-precos" class="tela">
+    <h2>🏷️ Calculadora de preço</h2>
+    <div class="cartao largo" style="display:block">
+      <div class="campo">
+        <label>Quanto a peça custou pra você (R$)</label>
+        <input id="calc-custo" type="number" inputmode="decimal" placeholder="Ex.: 35,00" step="0.01" min="0">
+      </div>
+      <div class="campo">
+        <label>Custo indireto por peça (R$)</label>
+        <input id="calc-indireto" type="number" inputmode="decimal" step="0.01" min="0">
+        <div class="dica" id="calc-indireto-dica">Sugestão calculada com seus custos do mês.</div>
+      </div>
+      <div class="campo">
+        <label>Margem de lucro desejada (%)</label>
+        <input id="calc-margem" type="number" inputmode="decimal" value="100" step="5" min="0">
+        <div class="dica">Lojas de roupa costumam usar de 80% a 150%.</div>
+      </div>
+      <div class="resultado-preco">
+        <div style="font-size:13px;color:#96527a">Preço de venda sugerido</div>
+        <div class="sugerido" id="calc-resultado">R$ 0,00</div>
+        <div class="linha" id="calc-detalhe"></div>
+      </div>
+    </div>
+
+    <h2>📋 Preços das suas peças</h2>
+    <div id="lista-precos"></div>
+  </section>
+
+  <!-- ===== CUSTOS ===== -->
+  <section id="tela-custos" class="tela">
+    <div class="total-faixa">
+      <span>🧾 Total do mês</span>
+      <span id="custos-total-mes">R$ 0,00</span>
+    </div>
+    <p style="font-size:13px;color:var(--texto-suave);margin:0 4px 12px">
+      Anote aqui frete, sacolas, cabides, etiquetas, ajudantes e outras pequenas despesas.
+      Elas entram na sugestão de preço automaticamente. 💡
+    </p>
+    <div id="lista-custos"></div>
+    <button class="botao" onclick="abrirFormCusto()">＋ Anotar novo custo</button>
+  </section>
+
+</main>
+
+<!-- ===== NAVEGAÇÃO ===== -->
+<nav>
+  <button id="nav-inicio" class="ativa" onclick="irPara('inicio')"><span class="ico">🏠</span>Início</button>
+  <button id="nav-pecas" onclick="irPara('pecas')"><span class="ico">👗</span>Peças</button>
+  <button id="nav-precos" onclick="irPara('precos')"><span class="ico">🏷️</span>Preços</button>
+  <button id="nav-custos" onclick="irPara('custos')"><span class="ico">🧾</span>Custos</button>
+</nav>
+
+<!-- ===== FORM PEÇA ===== -->
+<div class="veu" id="veu-peca" onclick="if(event.target===this)fecharForms()">
+  <div class="folha">
+    <h3 id="titulo-form-peca">Nova peça</h3>
+    <input type="hidden" id="p-id">
+    <div class="campo"><label>Nome da peça *</label><input id="p-nome" placeholder="Ex.: Vestido floral midi"></div>
+    <div class="duplo">
+      <div class="campo"><label>Categoria</label>
+        <select id="p-categoria">
+          <option>Vestido</option><option>Blusa</option><option>Calça</option><option>Saia</option>
+          <option>Short</option><option>Conjunto</option><option>Casaco</option><option>Íntima</option>
+          <option>Acessório</option><option>Calçado</option><option>Outro</option>
+        </select>
+      </div>
+      <div class="campo"><label>Tamanho</label>
+        <select id="p-tamanho">
+          <option>Único</option><option>PP</option><option>P</option><option>M</option>
+          <option>G</option><option>GG</option><option>Plus</option><option>Infantil</option>
+        </select>
+      </div>
+    </div>
+    <div class="duplo">
+      <div class="campo"><label>Cor</label><input id="p-cor" placeholder="Ex.: Rosa"></div>
+      <div class="campo"><label>Quantidade</label><input id="p-qtd" type="number" inputmode="numeric" min="0" value="1"></div>
+    </div>
+    <div class="duplo">
+      <div class="campo"><label>Custo da peça (R$) *</label><input id="p-custo" type="number" inputmode="decimal" step="0.01" min="0" placeholder="35,00"></div>
+      <div class="campo"><label>Preço de venda (R$) *</label><input id="p-preco" type="number" inputmode="decimal" step="0.01" min="0" placeholder="79,90"></div>
+    </div>
+    <div class="campo">
+      <label>Avisar quando restar só (estoque mínimo)</label>
+      <input id="p-minimo" type="number" inputmode="numeric" min="0" value="2">
+    </div>
+    <button class="botao" onclick="salvarPeca()">💾 Salvar peça</button>
+    <button class="botao perigo" id="btn-excluir-peca" style="display:none" onclick="excluirPeca()">🗑️ Excluir peça</button>
+    <button class="botao suave" onclick="fecharForms()">Cancelar</button>
+  </div>
+</div>
+
+<!-- ===== FORM CUSTO ===== -->
+<div class="veu" id="veu-custo" onclick="if(event.target===this)fecharForms()">
+  <div class="folha">
+    <h3>Anotar custo</h3>
+    <div class="campo"><label>Descrição *</label><input id="c-desc" placeholder="Ex.: Frete das compras de junho"></div>
+    <div class="duplo">
+      <div class="campo"><label>Tipo</label>
+        <select id="c-tipo">
+          <option>🚚 Frete</option><option>🧷 Cabides</option><option>🛍️ Sacolas e embalagens</option>
+          <option>🏷️ Etiquetas</option><option>💅 Pequenas peças</option><option>👩 Ajudante / assessora</option>
+          <option>📦 Outro</option>
+        </select>
+      </div>
+      <div class="campo"><label>Valor (R$) *</label><input id="c-valor" type="number" inputmode="decimal" step="0.01" min="0" placeholder="25,00"></div>
+    </div>
+    <button class="botao" onclick="salvarCusto()">💾 Salvar custo</button>
+    <button class="botao suave" onclick="fecharForms()">Cancelar</button>
+  </div>
+</div>
+
+<script>
+/* ============ dados ============ */
+const CHAVE = 'minhaLojaRoupas_v1';
+let dados = carregar();
+
+function carregar(){
+  try{
+    const bruto = localStorage.getItem(CHAVE);
+    if(bruto) return JSON.parse(bruto);
+  }catch(e){}
+  return { pecas:[], custos:[], movs:[] };
+}
+function persistir(){ localStorage.setItem(CHAVE, JSON.stringify(dados)); }
+function id(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,7); }
+const fmt = v => (v||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+
+const EMOJIS = {Vestido:'👗',Blusa:'👚',Calça:'👖',Saia:'🩳',Short:'🩳',Conjunto:'✨',
+  Casaco:'🧥',Íntima:'🩱',Acessório:'👜',Calçado:'👠',Outro:'🌸'};
+
+/* ============ navegação ============ */
+function irPara(nome){
+  document.querySelectorAll('.tela').forEach(t=>t.classList.remove('ativa'));
+  document.querySelectorAll('nav button').forEach(b=>b.classList.remove('ativa'));
+  document.getElementById('tela-'+nome).classList.add('ativa');
+  document.getElementById('nav-'+nome).classList.add('ativa');
+  desenharTudo();
+}
+
+/* ============ peças ============ */
+function abrirFormPeca(idPeca){
+  const p = dados.pecas.find(x=>x.id===idPeca);
+  document.getElementById('titulo-form-peca').textContent = p ? 'Editar peça' : 'Nova peça';
+  document.getElementById('p-id').value = p ? p.id : '';
+  document.getElementById('p-nome').value = p ? p.nome : '';
+  document.getElementById('p-categoria').value = p ? p.categoria : 'Vestido';
+  document.getElementById('p-tamanho').value = p ? p.tamanho : 'Único';
+  document.getElementById('p-cor').value = p ? p.cor : '';
+  document.getElementById('p-qtd').value = p ? p.qtd : 1;
+  document.getElementById('p-custo').value = p ? p.custo : '';
+  document.getElementById('p-preco').value = p ? p.preco : '';
+  document.getElementById('p-minimo').value = p ? p.minimo : 2;
+  document.getElementById('btn-excluir-peca').style.display = p ? 'block' : 'none';
+  document.getElementById('veu-peca').classList.add('aberto');
+}
+
+function salvarPeca(){
+  const nome = document.getElementById('p-nome').value.trim();
+  const custo = parseFloat(document.getElementById('p-custo').value);
+  const preco = parseFloat(document.getElementById('p-preco').value);
+  if(!nome || isNaN(custo) || isNaN(preco)){ alert('Preencha nome, custo e preço de venda. 💕'); return; }
+  const idForm = document.getElementById('p-id').value;
+  const qtd = Math.max(0, parseInt(document.getElementById('p-qtd').value)||0);
+  const nova = {
+    id: idForm || id(), nome,
+    categoria: document.getElementById('p-categoria').value,
+    tamanho: document.getElementById('p-tamanho').value,
+    cor: document.getElementById('p-cor').value.trim(),
+    qtd, custo, preco,
+    minimo: Math.max(0, parseInt(document.getElementById('p-minimo').value)||0),
+  };
+  const idx = dados.pecas.findIndex(x=>x.id===idForm);
+  if(idx>=0){
+    const antes = dados.pecas[idx].qtd;
+    dados.pecas[idx] = nova;
+    if(qtd!==antes) registrarMov(nova, qtd>antes?'entrada':'saida', Math.abs(qtd-antes));
+  }else{
+    dados.pecas.unshift(nova);
+    if(qtd>0) registrarMov(nova,'entrada',qtd);
+  }
+  persistir(); fecharForms(); desenharTudo();
+}
+
+function excluirPeca(){
+  const idForm = document.getElementById('p-id').value;
+  if(!confirm('Excluir esta peça do estoque?')) return;
+  dados.pecas = dados.pecas.filter(x=>x.id!==idForm);
+  persistir(); fecharForms(); desenharTudo();
+}
+
+function mudarQtd(idPeca, delta){
+  const p = dados.pecas.find(x=>x.id===idPeca);
+  if(!p) return;
+  const novo = p.qtd + delta;
+  if(novo<0) return;
+  p.qtd = novo;
+  registrarMov(p, delta>0?'entrada':'saida', Math.abs(delta));
+  persistir(); desenharTudo();
+}
+
+function registrarMov(p, tipo, qtd){
+  dados.movs.unshift({id:id(), nome:p.nome, tamanho:p.tamanho, tipo, qtd, quando:Date.now()});
+  dados.movs = dados.movs.slice(0,60);
+}
+
+/* ============ custos ============ */
+function abrirFormCusto(){
+  document.getElementById('c-desc').value='';
+  document.getElementById('c-valor').value='';
+  document.getElementById('veu-custo').classList.add('aberto');
+}
+function salvarCusto(){
+  const desc = document.getElementById('c-desc').value.trim();
+  const valor = parseFloat(document.getElementById('c-valor').value);
+  if(!desc || isNaN(valor)){ alert('Preencha a descrição e o valor. 💕'); return; }
+  dados.custos.unshift({id:id(), desc, tipo:document.getElementById('c-tipo').value, valor, quando:Date.now()});
+  persistir(); fecharForms(); desenharTudo();
+}
+function excluirCusto(idCusto){
+  if(!confirm('Apagar este custo?')) return;
+  dados.custos = dados.custos.filter(c=>c.id!==idCusto);
+  persistir(); desenharTudo();
+}
+function custosDoMes(){
+  const agora = new Date();
+  return dados.custos.filter(c=>{
+    const d = new Date(c.quando);
+    return d.getMonth()===agora.getMonth() && d.getFullYear()===agora.getFullYear();
+  });
+}
+
+/* ============ calculadora ============ */
+function indiretoSugerido(){
+  const totalMes = custosDoMes().reduce((s,c)=>s+c.valor,0);
+  const totalPecas = dados.pecas.reduce((s,p)=>s+p.qtd,0);
+  return totalPecas>0 ? totalMes/totalPecas : 0;
+}
+function calcularPreco(){
+  const custo = parseFloat(document.getElementById('calc-custo').value)||0;
+  const indireto = parseFloat(document.getElementById('calc-indireto').value)||0;
+  const margem = parseFloat(document.getElementById('calc-margem').value)||0;
+  const base = custo+indireto;
+  const sugerido = base*(1+margem/100);
+  document.getElementById('calc-resultado').textContent = fmt(sugerido);
+  document.getElementById('calc-detalhe').textContent =
+    'Custo total: '+fmt(base)+' · Lucro por peça: '+fmt(sugerido-base);
+}
+
+/* ============ desenho ============ */
+function desenharTudo(){
+  desenharInicio(); desenharPecas(); desenharPrecos(); desenharCustos();
+}
+
+function desenharInicio(){
+  const totPecas = dados.pecas.reduce((s,p)=>s+p.qtd,0);
+  const totCusto = dados.pecas.reduce((s,p)=>s+p.qtd*p.custo,0);
+  const totVenda = dados.pecas.reduce((s,p)=>s+p.qtd*p.preco,0);
+  const totMes = custosDoMes().reduce((s,c)=>s+c.valor,0);
+  document.getElementById('res-pecas').textContent = totPecas;
+  document.getElementById('res-modelos').textContent = dados.pecas.length;
+  document.getElementById('res-custo').textContent = fmt(totCusto);
+  document.getElementById('res-venda').textContent = fmt(totVenda);
+  document.getElementById('res-lucro').textContent = fmt(totVenda-totCusto-totMes);
+  document.getElementById('res-indiretos').textContent = fmt(totMes);
+
+  const alertas = dados.pecas.filter(p=>p.qtd<=p.minimo);
+  document.getElementById('lista-alertas').innerHTML = alertas.length
+    ? alertas.map(p=>cartaoPeca(p,true)).join('')
+    : '<div class="vazio"><div class="grande">🎀</div>Tudo certo! Nenhuma peça acabando.</div>';
+
+  const movs = dados.movs.slice(0,8);
+  document.getElementById('lista-movs').innerHTML = movs.length
+    ? movs.map(m=>{
+        const d = new Date(m.quando);
+        const data = d.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})+' '+d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+        return `<div class="mov ${m.tipo}">
+          <span>${m.tipo==='entrada'?'📥':'📤'} ${m.qtd}× ${m.nome} (${m.tamanho})</span>
+          <span class="data">${data}</span></div>`;
+      }).join('')
+    : '<div class="vazio"><div class="grande">🛍️</div>As entradas e saídas vão aparecer aqui.</div>';
+}
+
+function cartaoPeca(p, soAlerta){
+  const emoji = EMOJIS[p.categoria]||'🌸';
+  const selo = p.qtd===0 ? '<span class="selo zerado">esgotada</span>'
+    : p.qtd<=p.minimo ? '<span class="selo baixo">acabando</span>' : '';
+  return `<div class="item">
+    <div class="emoji">${emoji}</div>
+    <div class="info" onclick="abrirFormPeca('${p.id}')">
+      <div class="nome">${p.nome}</div>
+      <div class="detalhe">${p.categoria} · Tam ${p.tamanho}${p.cor?' · '+p.cor:''} ${selo}</div>
+      <div class="precos"><span class="laranja-txt">custo ${fmt(p.custo)}</span> · <span class="verde-txt">venda ${fmt(p.preco)}</span></div>
+    </div>
+    <div class="acoes">
+      <div class="qtd-controle">
+        <button class="menos" onclick="mudarQtd('${p.id}',-1)">−</button>
+        <span class="num">${p.qtd}</span>
+        <button class="mais" onclick="mudarQtd('${p.id}',1)">＋</button>
+      </div>
+    </div>
+  </div>`;
+}
+
+function desenharPecas(){
+  const termo = (document.getElementById('busca-texto').value||'').toLowerCase();
+  const cat = document.getElementById('busca-categoria').value;
+  const sel = document.getElementById('busca-categoria');
+  const cats = [...new Set(dados.pecas.map(p=>p.categoria))].sort();
+  const atual = sel.value;
+  sel.innerHTML = '<option value="">Todas</option>'+cats.map(c=>`<option${c===atual?' selected':''}>${c}</option>`).join('');
+
+  const filtradas = dados.pecas.filter(p=>
+    (!termo || (p.nome+' '+p.cor+' '+p.categoria).toLowerCase().includes(termo)) &&
+    (!cat || p.categoria===cat));
+  document.getElementById('lista-pecas').innerHTML = filtradas.length
+    ? filtradas.map(p=>cartaoPeca(p)).join('')
+    : '<div class="vazio"><div class="grande">👗</div>Nenhuma peça ainda.<br>Toque no botão abaixo para cadastrar a primeira!</div>';
+}
+
+function desenharPrecos(){
+  const sug = indiretoSugerido();
+  const campo = document.getElementById('calc-indireto');
+  if(document.activeElement!==campo && campo.value==='') campo.value = sug>0 ? sug.toFixed(2) : '';
+  document.getElementById('calc-indireto-dica').textContent =
+    sug>0 ? 'Sugestão: '+fmt(sug)+' (custos do mês ÷ peças em estoque).'
+          : 'Anote seus custos na aba Custos para ter uma sugestão automática.';
+  calcularPreco();
+
+  const linhas = dados.pecas.map(p=>{
+    const lucro = p.preco-p.custo;
+    const margem = p.custo>0 ? (lucro/p.custo*100).toFixed(0) : '—';
+    return `<div class="item" onclick="abrirFormPeca('${p.id}')">
+      <div class="emoji">${EMOJIS[p.categoria]||'🌸'}</div>
+      <div class="info">
+        <div class="nome">${p.nome}</div>
+        <div class="detalhe">custo ${fmt(p.custo)} → venda ${fmt(p.preco)}</div>
+      </div>
+      <div style="text-align:right">
+        <div class="verde-txt" style="font-weight:700">${fmt(lucro)}</div>
+        <div class="detalhe">${margem}% margem</div>
+      </div>
+    </div>`;
+  });
+  document.getElementById('lista-precos').innerHTML = linhas.length ? linhas.join('')
+    : '<div class="vazio"><div class="grande">🏷️</div>Cadastre peças para ver os lucros aqui.</div>';
+}
+
+function desenharCustos(){
+  const mes = custosDoMes();
+  document.getElementById('custos-total-mes').textContent = fmt(mes.reduce((s,c)=>s+c.valor,0));
+  document.getElementById('lista-custos').innerHTML = dados.custos.length
+    ? dados.custos.map(c=>{
+        const d = new Date(c.quando).toLocaleDateString('pt-BR',{day:'2-digit',month:'short'});
+        return `<div class="item">
+          <div class="emoji">${c.tipo.split(' ')[0]}</div>
+          <div class="info">
+            <div class="nome">${c.desc}</div>
+            <div class="detalhe">${c.tipo.slice(c.tipo.indexOf(' ')+1)} · ${d}</div>
+          </div>
+          <div class="linha-custo" style="gap:10px">
+            <strong class="laranja-txt">${fmt(c.valor)}</strong>
+            <button class="qtd-controle menos" style="background:#fde3e3;color:#cf5b5b;border:none;border-radius:10px;width:30px;height:30px;font-size:14px" onclick="excluirCusto('${c.id}')">🗑</button>
+          </div>
+        </div>`;
+      }).join('')
+    : '<div class="vazio"><div class="grande">🧾</div>Nenhum custo anotado ainda.</div>';
+}
+
+function fecharForms(){
+  document.querySelectorAll('.veu').forEach(v=>v.classList.remove('aberto'));
+}
+
+/* eventos */
+document.getElementById('busca-texto').addEventListener('input', desenharPecas);
+document.getElementById('busca-categoria').addEventListener('change', desenharPecas);
+['calc-custo','calc-indireto','calc-margem'].forEach(i=>
+  document.getElementById(i).addEventListener('input', calcularPreco));
+
+if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
+
+desenharTudo();
+</script>
+</body>
+</html>
